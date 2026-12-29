@@ -7,6 +7,7 @@ import re
 from colorama import Fore, Back
 import tkinter as tk
 
+#expects folder of PNGs
 input_dir = Path('hailpad_photos_png')
 output_dir = Path('hailpad_photos_named')
 output_dir.mkdir(exist_ok=True)
@@ -40,7 +41,7 @@ def get_angle(img, img_name):
     print(f'{img_name}: Angle of longest line: {round(angles[np.argmax(lengths)], 2)}°. Length of longest line: {round(lengths[np.argmax(lengths)], 2)}px')
     return angles[np.argmax(lengths)] #return the angle of the longest line (will be the yardstick)
 
-#rotate the image based on the longest angle present, then rotate 90deg to the left so the words are at the top. creates some weirdness on the (new) left side [former top side] where it is "inventing" new pixels/extrapolating, but should be ok
+#rotate the image based on the longest angle present, 
 def rotate_image(img, angle, index):
     h, w = img.shape[:2]
     matrix = cv2.getRotationMatrix2D((w/2, h/2), angle, 1.0)
@@ -99,7 +100,7 @@ def extract_text(img, img_num, max_dim=256):
         print('Did not understand command, exiting.')
         exit()
 
-
+#creates a pop-up window that shows the cropped/rotated label and a text input field to type in the label
 def manual_label(img, max_w=900, max_h=450):
     h, w = img.shape[:2]
     scale = min(max_w / w, max_h / h, 1.0)
@@ -143,6 +144,7 @@ def manual_label(img, max_w=900, max_h=450):
 
 i = 0
 
+#saves progress of what files have already been processed, so it loads to the oldest (lowest file #) unprocessed file
 progress_file = Path("progress.txt")
 done = set(progress_file.read_text().splitlines()) if progress_file.exists() else set()
 
@@ -153,6 +155,7 @@ for i, img_path in enumerate(sorted(input_dir.glob('*.png'))):
 
     img = cv2.imread(str(img_path))
     img_number = int(img_path.name[4:8]) #get image name from DSC_####.png format
+    #with these file numbers, the label is facing to the right, with others its facing to the left.
     if img_number in [9050, 9073, 9074, 9078] or (img_number >= 9080 and img_number <= 9145) or (img_number >= 9147 and img_number <= 9216):
         rotation_left = False
     else:
@@ -182,7 +185,7 @@ for i, img_path in enumerate(sorted(input_dir.glob('*.png'))):
             out_path = output_dir / f'{label}_DD.png'
 
         cv2.imwrite(str(out_path), aligned)
-        print(f'Saved {img_number} to {str(out_path)}. File {i+1}')
+        print(Fore.GREEN + 'Saved' + Fore.RESET + f'{img_number} to {str(out_path)}. File {i+1}')
         i += 1
     with open(progress_file, 'a') as f:
         f.write(f'{img_path.name}\n')
